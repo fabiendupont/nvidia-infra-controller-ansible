@@ -42,7 +42,8 @@ options:
   protocol:
     type: str
     description:
-    - Rack fabric protocol, non-blank and at most 128 characters. `NVLINK_V6` enables GB-to-VR profile topology normalization.
+    - Optional rack fabric protocol, non-blank and at most 128 characters when supplied. Omission or null leaves it unspecified
+      and disables protocol-specific topology normalization. `NVLINK_V6` enables GB-to-VR profile topology normalization.
   rack_group_id:
     type: str
     description:

@@ -33,6 +33,45 @@ options:
     description:
     - "Deprecated; inferred from the caller's org Infrastructure Provider\nwhen omitted. When provided, the value must match\
       \ the org's\nInfrastructure Provider \u2014 mismatched values are rejected with 400."
+  site_capabilities:
+    type: list
+    description:
+    - 'Provider Admin replacement payload for Tenant capability configuration. Required to be non-empty when sent.
+
+
+      Server validation rules:
+
+      - must contain at least one entry
+
+      - must contain exactly one entry with omitted or empty siteIds
+
+      - every entry must specify at least one recognized capability
+
+      - a Site entry may specify only capabilities included in the account-default entry
+
+      - each capability included in the account-default entry is replaced independently; omitted capabilities remain unchanged
+
+      - must not repeat any siteId across entries
+
+      - every provided siteId must be a valid Site UUID
+
+      - every provided siteId must identify a Site owned by the Tenant Account''s Infrastructure Provider; otherwise the server
+      rejects the request with 400'
+    elements: dict
+    suboptions:
+      cross_tenant_interface_creation:
+        type: bool
+        description:
+        - cross_tenant_interface_creation parameter.
+      site_ids:
+        type: list
+        description:
+        - site_ids parameter.
+        elements: str
+      targeted_instance_creation:
+        type: bool
+        description:
+        - targeted_instance_creation parameter.
   state:
     type: str
     description:
@@ -40,6 +79,10 @@ options:
     choices:
     - present
     - absent
+  tenant_contact_id:
+    type: str
+    description:
+    - Tenant Admin invite acceptance; must match the requesting user
   tenant_org:
     type: str
     description:
@@ -90,7 +133,13 @@ ARGUMENT_SPEC = dict(
 account_id=dict(type='str'),
 id=dict(type='str'),
 infrastructure_provider_id=dict(type='str'),
+site_capabilities=dict(type='list', elements='dict', options=dict(
+    cross_tenant_interface_creation=dict(type='bool'),
+    site_ids=dict(type='list', elements='str'),
+    targeted_instance_creation=dict(type='bool'),
+)),
 state=dict(type='str', choices=['present', 'absent']),
+tenant_contact_id=dict(type='str'),
 tenant_org=dict(type='str'),
 wait=dict(type='bool'),
 wait_timeout=dict(type='int'),
@@ -102,7 +151,7 @@ RESOURCE_CONFIG = {
     'id_param': 'accountId',
     'name_field': None,
     'create_schema_fields': ['infrastructure_provider_id', 'tenant_org'],
-    'update_schema_fields': [],
+    'update_schema_fields': ['tenant_contact_id', 'site_capabilities'],
     'scope_fields': [],
     'ready_statuses': ['Ready'],
     'error_statuses': ['Error'],

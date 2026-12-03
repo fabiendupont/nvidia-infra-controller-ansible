@@ -25,7 +25,8 @@ options:
   bmc_ip_address:
     type: str
     description:
-    - Optional BMC IP address (IPv4 or IPv6). When set, pre-allocates a reserved IP for the BMC.
+    - Optional BMC IP address (IPv4 or IPv6). When set, pre-allocates a reserved IP for the BMC. It must not be unspecified,
+      multicast, or IPv4 limited broadcast.
   bmc_mac_address:
     type: str
     description:
@@ -33,11 +34,11 @@ options:
   default_bmc_password:
     type: str
     description:
-    - Password for accessing the Expected Switch's BMC
+    - Password for accessing the Expected Switch's BMC (up to 255 characters; the BMC's password policy still applies)
   default_bmc_username:
     type: str
     description:
-    - Username for accessing the Expected Switch's BMC
+    - Username for accessing the Expected Switch's BMC (no API length limit; the BMC's username policy still applies)
   description:
     type: str
     description:
@@ -78,6 +79,19 @@ options:
     type: str
     description:
     - NvOS username for the Expected Switch
+  nvos_interfaces:
+    type: list
+    description:
+    - Required NVOS ethernet ports of the Expected Switch. Mark one entry primary to choose eth0; when none is marked, the
+      first entry on a multi-port switch defaults to primary and a single-port switch is always its own primary. The deprecated
+      `nvosMacAddresses` field is ignored even when both fields are supplied.
+    elements: dict
+  nvos_mac_addresses:
+    type: list
+    description:
+    - Deprecated and ignored. This field never configures NVOS ports or primary selection, regardless of its contents. Use
+      `nvosInterfaces`, including in replace-all entries. Supplying both fields is allowed; only `nvosInterfaces` takes effect.
+    elements: str
   rack_id:
     type: str
     description:
@@ -162,6 +176,8 @@ model=dict(type='str'),
 name=dict(type='str'),
 nv_os_password=dict(type='str'),
 nv_os_username=dict(type='str'),
+nvos_interfaces=dict(type='list', elements='dict'),
+nvos_mac_addresses=dict(type='list', elements='str'),
 rack_id=dict(type='str'),
 site_id=dict(type='str'),
 slot_id=dict(type='int'),
@@ -173,12 +189,12 @@ wait_timeout=dict(type='int'),
 )
 
 RESOURCE_CONFIG = {
-    'resource_path': '/v2/org/{org}/nico/expected-switch',
+    'resource_path': '/v2/org/{org}/nico/expected-switch/all',
     'resource_item_path': '/v2/org/{org}/nico/expected-switch/{expectedSwitchId}',
     'id_param': 'expectedSwitchId',
     'name_field': 'name',
-    'create_schema_fields': ['site_id', 'bmc_mac_address', 'default_bmc_username', 'default_bmc_password', 'switch_serial_number', 'nv_os_username', 'nv_os_password', 'rack_id', 'bmc_ip_address', 'name', 'manufacturer', 'model', 'description', 'slot_id', 'tray_idx', 'host_id', 'labels'],
-    'update_schema_fields': ['id', 'bmc_mac_address', 'default_bmc_username', 'default_bmc_password', 'switch_serial_number', 'nv_os_username', 'nv_os_password', 'rack_id', 'bmc_ip_address', 'name', 'manufacturer', 'model', 'description', 'slot_id', 'tray_idx', 'host_id', 'labels'],
+    'create_schema_fields': ['site_id', 'bmc_mac_address', 'default_bmc_username', 'default_bmc_password', 'switch_serial_number', 'nv_os_username', 'nv_os_password', 'nvos_interfaces', 'nvos_mac_addresses', 'rack_id', 'bmc_ip_address', 'name', 'manufacturer', 'model', 'description', 'slot_id', 'tray_idx', 'host_id', 'labels'],
+    'update_schema_fields': ['id', 'bmc_mac_address', 'default_bmc_username', 'default_bmc_password', 'switch_serial_number', 'nv_os_username', 'nv_os_password', 'nvos_interfaces', 'nvos_mac_addresses', 'rack_id', 'bmc_ip_address', 'name', 'manufacturer', 'model', 'description', 'slot_id', 'tray_idx', 'host_id', 'labels'],
     'scope_fields': [],
     'ready_statuses': ['Ready'],
     'error_statuses': ['Error'],

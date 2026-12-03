@@ -42,7 +42,7 @@ options:
 
       lowercased before the Tenant lookup and before it reaches Core. The
 
-      tenant must have an allocation and tenant identity configuration on
+      tenant must be associated with and have tenant identity configuration on
 
       the Site; only that organization''s secrets are re-wrapped. The URL
 
