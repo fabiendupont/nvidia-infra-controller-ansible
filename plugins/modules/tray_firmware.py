@@ -19,19 +19,16 @@ author: Fabien Dupont
 extends_documentation_fragment:
 - nvidia.infra_controller.auth
 options:
-  authentication_data:
-    type: dict
-    description:
-    - 'Optional, write-only authentication data for firmware downloads.
-
-      Not supported for DPU-only updates or by the legacy NICo compute
-
-      firmware controller.'
   filter:
     type: dict
     description:
     - Filter that selects Trays targeted for firmware update
     suboptions:
+      component_ids:
+        type: list
+        description:
+        - component_ids parameter.
+        elements: str
       ids:
         type: list
         description:
@@ -71,18 +68,6 @@ options:
       ready by their persisted status. Intended for operator-supervised
 
       maintenance.'
-  override_version_check:
-    type: bool
-    description:
-    - 'When true, request that the selected component backend override
-
-      firmware version-based checks when deciding whether to apply the
-
-      update. This permits same-version reapplication and downgrade when
-
-      supported. It does not bypass readiness checks or state-controller
-
-      routing.'
   rule_id:
     type: str
     description:
@@ -96,97 +81,23 @@ options:
   targets:
     type: list
     description:
-    - "Optional firmware sub-parts selected within the operation rule,\nresolved inventory and per-tray version scope. Names\
-      \ are matched\nseparately for each tray type; each receives only its applicable\nsubset. A type with no matching sub-parts\
-      \ skips all its rule steps,\nincluding power actions. For example, bios selects Compute and\nSwitch BIOS and skips PowerShelf;\
-      \ nvos selects only Switch;\ndpu selects only Compute; pmc selects only PowerShelf.\nEach requested name must match\
-      \ a firmware action in this scope.\nUnknown names and selections with no matching devices are rejected\nbefore dispatch.\
-      \ Selected backend options are also checked before\ndispatch; a backend restriction is an error, not a reason to skip\n\
-      otherwise applicable devices. Hardware or backend execution errors\ncan still cause partial completion after dispatch.\n\
-      \nSupported names by tray type:\n  - compute: bmc, bios, cec, nic, cpld_mb, cpld_pdb, hgx_bmc,\n    combined_bmc_uefi,\
-      \ gpu, cx7, dpu\n  - switch: bmc, cpld, bios, nvos\n  - powershelf: pmc, psu\n\nOmitted or empty keeps backend defaults\
-      \ for the selected rule:\ncompute and switch use their default firmware selection, and nico\nPowerShelf defaults to\
-      \ PMC. DPU reprovisioning requires an explicit\ndpu; dpu-only Compute selection skips compute-tray firmware and uses\n\
-      the site-configured DPU version. The opt-in nicolegacy compute\nmanager rejects non-DPU compute sub-target selections\
-      \ before task\ncreation. A version may be omitted to use configured firmware\ndefaults for rack-scale RMS components."
+    - "Optional subset of firmware targets to update within the targeted tray.\nNames are lowercase and select sub-parts of\
+      \ the tray\n(BMC, BIOS, etc.). The accepted set per tray type comes from\nthe Flow service's NICo proto bindings (which\
+      \ mirror Core's\nper-tray-type enums in `NICo-core/crates/rpc/proto/forge.proto`),\nso the supported values track Core\
+      \ as new sub-parts are added:\n  - switch trays (NvSwitchComponent): currently bmc, cpld, bios, nvos\n  - powershelf\
+      \ trays (PowerShelfComponent): currently pmc, psu\n  - compute trays (ComputeTrayComponent): currently bmc, bios\n \
+      \   (currently NOT honored end-to-end: the NICo compute-firmware\n    path goes through SetFirmwareUpdateTimeWindow\
+      \ + auto-update,\n    which has no per-target selection; the request is logged\n    and the whole bundle is applied.\
+      \ Will be honored once\n    compute moves to UpdateComponentFirmware.)\nOmitted or empty means \"update everything in\
+      \ the bundle\"\n(the historical default) for compute-tray-internal targets.\nUnknown names are rejected. Requires `version`\
+      \ to be set.\nThe special target `dpu`, valid only on compute trays,\nrequests DPU reprovisioning on the matched host.\
+      \ Unlike\nthe other targets, `dpu` is NOT covered by the\n\"omitted/empty means everything\" default \u2014 it must\
+      \ be\nlisted explicitly. `version` is ignored on the `dpu`\nbranch; the target firmware version comes from site\nconfiguration."
     elements: str
   version:
     type: str
     description:
-    - 'Target firmware input serialized as a string. Its format is a
-
-      contract between the caller and the component backend
-
-      selected for the target. The REST API and Flow orchestration
-
-      otherwise preserve this value. Flow only unwraps the optional
-
-      per-tray mapping described below before passing the value to the
-
-      selected component manager.
-
-
-      For compatibility, when Flow''s compute component manager is
-
-      explicitly configured as `nicolegacy` (the default is `nico`),
-
-      use a compute tray endpoint without `version` or `targets` for
-
-      on-demand host updates. Core selects the configured host firmware
-
-      bundle.
-
-
-      For RMS-backed rack-scale firmware updates, use the complete SOT
-
-      firmware-object JSON document, not a release version such as
-
-      `24.11.0`. A SOT
-
-      document is an object with `ProductName` and `Milestones` at the
-
-      top level. Each milestone contains `Name`, `State`, and
-
-      `BoardSKUs`; each board SKU contains `Name`, `Type`, and
-
-      `Components`. Component groups contain `Software` and `Firmware`
-
-      entries describing `Component`, `Version`, `Type`, `FileNames`,
-
-      artifact `Locations`, and optional `SubComponents`. Obtain the
-
-      complete document from the SOT release process; the abbreviated
-
-      examples are not executable input. Supply a complete document
-
-      covering all component types selected by the operation rule.
-
-
-      The string can contain either one shared firmware input for all
-
-      selected trays or a JSON mapping from tray type (`compute`,
-
-      `nvswitch`, `powershelf`) to firmware input. Each mapping value
-
-      must satisfy its selected backend''s contract. Flow forwards object
-
-      values as raw JSON and unquotes string values.
-
-      These exact lowercase top-level keys are reserved for per-tray
-
-      mappings; a shared JSON object must not contain any of them.
-
-      A missing tray type in the mapping skips that component type.
-
-      A non-empty, non-layered value is forwarded unchanged.
-
-      For rack-scale RMS components, an omitted, null, empty, or
-
-      whitespace-only value uses the owning rack profile''s configured
-
-      firmware object. Resolution or fetch failures are reported by the
-
-      asynchronous task.'
+    - Target firmware version.
 '''
 
 EXAMPLES = r'''
@@ -219,8 +130,8 @@ from ansible_collections.nvidia.infra_controller.plugins.module_utils.resource i
 
 
 ARGUMENT_SPEC = dict(
-authentication_data=dict(type='dict'),
 filter=dict(type='dict', options=dict(
+    component_ids=dict(type='list', elements='str'),
     ids=dict(type='list', elements='str'),
     rack_id=dict(type='str'),
     rack_name=dict(type='str'),
@@ -229,7 +140,6 @@ filter=dict(type='dict', options=dict(
 )),
 id=dict(type='str'),
 override_readiness_check=dict(type='bool'),
-override_version_check=dict(type='bool'),
 rule_id=dict(type='str'),
 site_id=dict(type='str'),
 targets=dict(type='list', elements='str'),
@@ -240,7 +150,7 @@ RESOURCE_CONFIG = {
     'resource_path': '/v2/org/{org}/carbide/tray/firmware',
     'resource_item_path': '/v2/org/{org}/carbide/tray/{id}/firmware',
     'method': 'PATCH',
-    'body_fields': ['site_id', 'version', 'targets', 'authentication_data', 'rule_id', 'override_version_check', 'override_readiness_check', 'filter'],
+    'body_fields': ['site_id', 'version', 'targets', 'rule_id', 'override_readiness_check', 'filter'],
     'query_fields': [],
 }
 

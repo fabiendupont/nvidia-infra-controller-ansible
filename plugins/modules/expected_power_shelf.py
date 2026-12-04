@@ -25,8 +25,7 @@ options:
   bmc_ip_address:
     type: str
     description:
-    - Optional BMC IP address (IPv4 or IPv6). When set, pre-allocates a reserved IP for the BMC. It must not be unspecified,
-      multicast, or IPv4 limited broadcast.
+    - Optional BMC IP address (IPv4 or IPv6). When set, pre-allocates a reserved IP for the BMC.
   bmc_mac_address:
     type: str
     description:
@@ -164,7 +163,7 @@ wait_timeout=dict(type='int'),
 )
 
 RESOURCE_CONFIG = {
-    'resource_path': '/v2/org/{org}/nico/expected-power-shelf/all',
+    'resource_path': '/v2/org/{org}/nico/expected-power-shelf',
     'resource_item_path': '/v2/org/{org}/nico/expected-power-shelf/{expectedPowerShelfId}',
     'id_param': 'expectedPowerShelfId',
     'name_field': 'name',
