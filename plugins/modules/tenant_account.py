@@ -36,11 +36,7 @@ options:
   site_capabilities:
     type: list
     description:
-    - 'Provider Admin replace payload for TargetedInstanceCreation configuration. Required to be non-empty when sent.
-
-
-      PATCH uses replace semantics: previously configured per-site overrides whose siteId is omitted from the new payload
-      are cleared.
+    - 'Provider Admin replacement payload for Tenant capability configuration. Required to be non-empty when sent.
 
 
       Server validation rules:
@@ -49,14 +45,24 @@ options:
 
       - must contain exactly one entry with omitted or empty siteIds
 
+      - every entry must specify at least one recognized capability
+
+      - a Site entry may specify only capabilities included in the account-default entry
+
+      - each capability included in the account-default entry is replaced independently; omitted capabilities remain unchanged
+
       - must not repeat any siteId across entries
 
       - every provided siteId must be a valid Site UUID
 
-      - every provided siteId must identify a Site associated with the Tenant and owned by the Tenant Account''s Infrastructure
-      Provider; otherwise the server rejects the request with 400'
+      - every provided siteId must identify a Site owned by the Tenant Account''s Infrastructure Provider; otherwise the server
+      rejects the request with 400'
     elements: dict
     suboptions:
+      cross_tenant_interface_creation:
+        type: bool
+        description:
+        - cross_tenant_interface_creation parameter.
       site_ids:
         type: list
         description:
@@ -66,7 +72,6 @@ options:
         type: bool
         description:
         - targeted_instance_creation parameter.
-        required: true
   state:
     type: str
     description:
@@ -129,8 +134,9 @@ account_id=dict(type='str'),
 id=dict(type='str'),
 infrastructure_provider_id=dict(type='str'),
 site_capabilities=dict(type='list', elements='dict', options=dict(
+    cross_tenant_interface_creation=dict(type='bool'),
     site_ids=dict(type='list', elements='str'),
-    targeted_instance_creation=dict(type='bool', required=True),
+    targeted_instance_creation=dict(type='bool'),
 )),
 state=dict(type='str', choices=['present', 'absent']),
 tenant_contact_id=dict(type='str'),

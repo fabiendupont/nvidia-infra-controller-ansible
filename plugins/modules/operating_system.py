@@ -42,11 +42,21 @@ options:
   image_auth_type:
     type: str
     description:
-    - Authentication type for image URL, if needed, e.g., basic/bearer/token; required if imageAuthToken is specified
+    - Authentication type for image URL, if needed; required if imageAuthToken is specified. An empty string is treated as
+      not specified.
+    choices:
+    - Basic
+    - Bearer
+    - ''
+    - null
   image_disk:
     type: str
     description:
-    - Disk path where the image should be mounted, optional
+    - Optional whole-disk target that will be overwritten with the image. Accepts `smallest`, `/dev/nvme<controller>n<namespace>`,
+      `/dev/sd<letters>`, `/dev/vd<letters>`, or `/dev/disk/by-id/<identifier>`. `smallest` selects the smallest enumerated
+      whole disk, preferring one with an EFI partition to break a size tie. Partition aliases ending in `-part<digits>` are
+      rejected. When omitted, null, or empty on creation, the Site prefers a disk with an EFI partition, then falls back to
+      the first `/dev/nvme<controller>n<namespace>`, `/dev/sd<letters>`, or `/dev/vd<letters>` whole disk in device-name order.
   image_sha:
     type: str
     description:
@@ -79,6 +89,11 @@ options:
         type: str
         description:
         - auth_type parameter.
+        choices:
+        - Basic
+        - Bearer
+        - ''
+        - null
       cache_strategy:
         type: str
         description:
@@ -172,7 +187,10 @@ options:
   user_data:
     type: str
     description:
-    - User data for the Operating System
+    - User data for the Operating System. Limited to 32768 bytes (32 KiB), measured on the effective value NICo stores rather
+      than the text submitted. Operating System defaults are inherited first, and when phone-home is configured the document
+      is re-serialized with a `phone_home` block added. Re-serialization normalizes indentation and can grow the document,
+      so a request just under the limit may still be rejected.
   wait:
     type: bool
     description:
@@ -221,7 +239,7 @@ deactivation_note=dict(type='str'),
 description=dict(type='str'),
 id=dict(type='str'),
 image_auth_token=dict(type='str'),
-image_auth_type=dict(type='str'),
+image_auth_type=dict(type='str', choices=['Basic', 'Bearer', '', None]),
 image_disk=dict(type='str'),
 image_sha=dict(type='str'),
 image_url=dict(type='str'),
@@ -229,7 +247,7 @@ infrastructure_provider_id=dict(type='str'),
 ipxe_script=dict(type='str'),
 ipxe_template_artifacts=dict(type='list', elements='dict', options=dict(
     auth_token=dict(type='str'),
-    auth_type=dict(type='str'),
+    auth_type=dict(type='str', choices=['Basic', 'Bearer', '', None]),
     cache_strategy=dict(type='str', choices=['CacheAsNeeded', 'LocalOnly', 'CachedOnly', 'RemoteOnly']),
     name=dict(type='str', required=True),
     sha=dict(type='str'),
