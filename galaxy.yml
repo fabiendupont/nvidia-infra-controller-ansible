@@ -3,7 +3,7 @@
 
 namespace: nvidia
 name: infra_controller
-version: 2.4.1
+version: 2.4.2
 readme: README.md
 authors:
   - Fabien Dupont
